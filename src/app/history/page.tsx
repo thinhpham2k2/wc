@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
+import { PointsBadge } from "@/components/PointsBadge";
+import { computeStats } from "@/lib/stats";
 
 interface PredictionHistory {
   id: string;
@@ -42,9 +44,7 @@ export default function HistoryPage() {
     return <div className="text-center py-10 text-gray-400">Vui lòng đăng nhập</div>;
   }
 
-  const totalPoints = predictions.reduce((sum, p) => sum + (p.points || 0), 0);
-  const correctResults = predictions.filter((p) => p.points !== null && p.points >= 1).length;
-  const exactScores = predictions.filter((p) => p.points === 3).length;
+  const { totalPoints, correctResults, exactScores } = computeStats(predictions);
 
   return (
     <div>
@@ -92,18 +92,7 @@ export default function HistoryPage() {
             </div>
 
             {p.points !== null && (
-              <span className={`text-sm font-bold px-2 py-1 rounded ${
-                p.points === 3
-                  ? "bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300"
-                  : p.points === 1
-                  ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300"
-                  : "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300"
-              }`}>
-                {p.points === 3 && "⭐ "}
-                {p.points === 1 && "✅ "}
-                {p.points === 0 && "❌ "}
-                +{p.points}
-              </span>
+              <PointsBadge points={p.points} />
             )}
             {!p.match.isCompleted && (
               <span className="text-xs text-gray-400">Chờ KQ</span>

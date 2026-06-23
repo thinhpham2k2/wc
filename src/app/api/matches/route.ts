@@ -1,15 +1,15 @@
 export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getUser, requireAdmin } from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth";
+import { requireUser, handleAuthError } from "@/lib/api-utils";
 
 // GET: Lấy danh sách trận đấu
 export async function GET() {
   try {
-    const user = await getUser();
-    if (!user) {
-      return NextResponse.json({ error: "Chưa đăng nhập" }, { status: 401 });
-    }
+    const result = await requireUser();
+    if (result.error) return result.error;
+    const { user } = result;
 
     const matches = await prisma.match.findMany({
       orderBy: { kickoffTime: "asc" },
@@ -51,12 +51,6 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ match }, { status: 201 });
   } catch (error) {
-    if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Chưa đăng nhập" }, { status: 401 });
-    }
-    if (error instanceof Error && error.message === "Forbidden") {
-      return NextResponse.json({ error: "Không có quyền" }, { status: 403 });
-    }
-    return NextResponse.json({ error: "Lỗi server" }, { status: 500 });
+    return handleAuthError(error);
   }
 }

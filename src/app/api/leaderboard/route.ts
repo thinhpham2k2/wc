@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { computeStats } from "@/lib/stats";
 
 // GET: Bảng xếp hạng
 export async function GET() {
@@ -17,10 +18,7 @@ export async function GET() {
 
     const leaderboard = users
       .map((user) => {
-        const predictions = user.predictions;
-        const totalPoints = predictions.reduce((sum, p) => sum + (p.points || 0), 0);
-        const correctResults = predictions.filter((p) => p.points !== null && p.points >= 1).length;
-        const exactScores = predictions.filter((p) => p.points === 3).length;
+        const { totalPoints, correctResults, exactScores } = computeStats(user.predictions);
 
         return {
           userId: user.id,
@@ -28,7 +26,7 @@ export async function GET() {
           totalPoints,
           correctResults,
           exactScores,
-          totalPredictions: predictions.length,
+          totalPredictions: user.predictions.length,
         };
       })
       .sort((a, b) => b.totalPoints - a.totalPoints);
