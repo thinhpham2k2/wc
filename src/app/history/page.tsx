@@ -28,8 +28,12 @@ export default function HistoryPage() {
   useEffect(() => {
     if (!authLoading && user) {
       fetch("/api/predictions")
-        .then((res) => res.json())
+        .then((res) => {
+          if (!res.ok) throw new Error(res.statusText);
+          return res.json();
+        })
         .then((data) => setPredictions(data.predictions))
+        .catch((error) => console.error("[History fetch]", error))
         .finally(() => setLoading(false));
     }
   }, [authLoading, user]);

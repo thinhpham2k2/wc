@@ -34,7 +34,8 @@ export async function GET() {
       .sort((a, b) => b.totalPoints - a.totalPoints);
 
     return NextResponse.json({ leaderboard });
-  } catch {
+  } catch (error) {
+    console.error("[Leaderboard GET]", error);
     return NextResponse.json({ error: "Lỗi server" }, { status: 500 });
   }
 }

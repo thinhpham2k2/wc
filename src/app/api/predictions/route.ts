@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getUser } from "@/lib/auth";
+import { handleApiError } from "@/lib/api-error";
 
 // GET: Lấy danh sách predictions của user hiện tại
 export async function GET() {
@@ -33,8 +34,8 @@ export async function GET() {
     });
 
     return NextResponse.json({ predictions });
-  } catch {
-    return NextResponse.json({ error: "Lỗi server" }, { status: 500 });
+  } catch (error) {
+    return handleApiError(error, "Predictions GET");
   }
 }
 
@@ -105,7 +106,7 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json({ prediction }, { status: 201 });
-  } catch {
-    return NextResponse.json({ error: "Lỗi server" }, { status: 500 });
+  } catch (error) {
+    return handleApiError(error, "Predictions POST");
   }
 }

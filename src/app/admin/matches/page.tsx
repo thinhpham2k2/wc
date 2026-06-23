@@ -32,12 +32,20 @@ export default function AdminMatchesPage() {
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
 
   const fetchMatches = async () => {
-    const res = await fetch("/api/matches");
-    if (res.ok) {
+    try {
+      const res = await fetch("/api/matches");
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        console.error("[Admin fetchMatches]", data.error || res.statusText);
+        return;
+      }
       const data = await res.json();
       setMatches(data.matches);
+    } catch (error) {
+      console.error("[Admin fetchMatches]", error);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   useEffect(() => {
@@ -89,10 +97,17 @@ export default function AdminMatchesPage() {
 
   const handleDelete = async (matchId: string) => {
     if (!confirm("Bạn chắc muốn xóa trận này?")) return;
-    const res = await fetch(`/api/matches/${matchId}`, { method: "DELETE" });
-    if (res.ok) {
+    try {
+      const res = await fetch(`/api/matches/${matchId}`, { method: "DELETE" });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setToast({ message: data.error || "Xóa trận thất bại", type: "error" });
+        return;
+      }
       setToast({ message: "Đã xóa trận!", type: "success" });
       fetchMatches();
+    } catch {
+      setToast({ message: "Xóa trận thất bại", type: "error" });
     }
   };
 
