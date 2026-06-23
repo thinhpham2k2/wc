@@ -2,8 +2,8 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { fetchFinishedMatches } from "@/lib/football-api";
-import { calculatePoints } from "@/lib/scoring";
 import { requireAdmin } from "@/lib/auth";
+import { scorePredictionsForMatch } from "@/lib/api-utils";
 
 // GET: Cron job sync kết quả từ football-data.org
 // Có thể gọi qua Vercel Cron (dùng CRON_SECRET) hoặc admin đã login
@@ -56,27 +56,11 @@ export async function GET(request: Request) {
       });
 
       // Tính điểm cho TẤT CẢ predictions của trận này ngay lập tức
-      const predictions = await prisma.prediction.findMany({
-        where: { matchId: match.id },
-      });
-
-      for (const prediction of predictions) {
-        const points = calculatePoints(
-          prediction.predictedScoreA,
-          prediction.predictedScoreB,
-          scoreA,
-          scoreB
-        );
-
-        await prisma.prediction.update({
-          where: { id: prediction.id },
-          data: { points },
-        });
-      }
+      const predictionsScored = await scorePredictionsForMatch(match.id, scoreA, scoreB);
 
       syncedCount++;
       console.log(
-        `[Sync] ${match.teamA} ${scoreA}-${scoreB} ${match.teamB} | ${predictions.length} predictions scored`
+        `[Sync] ${match.teamA} ${scoreA}-${scoreB} ${match.teamB} | ${predictionsScored} predictions scored`
       );
     }
 

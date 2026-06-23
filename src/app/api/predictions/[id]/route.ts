@@ -1,7 +1,12 @@
 export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getUser } from "@/lib/auth";
+import {
+  requireUser,
+  validateNonNegativeScores,
+  validatePredictionTiming,
+  validateAllowDraw,
+} from "@/lib/api-utils";
 
 // PUT: Sửa dự đoán
 export async function PUT(
@@ -9,10 +14,9 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const user = await getUser();
-    if (!user) {
-      return NextResponse.json({ error: "Chưa đăng nhập" }, { status: 401 });
-    }
+    const result = await requireUser();
+    if (result.error) return result.error;
+    const { user } = result;
 
     const { id } = await params;
     const { predictedScoreA, predictedScoreB } = await request.json();
@@ -24,12 +28,8 @@ export async function PUT(
       );
     }
 
-    if (predictedScoreA < 0 || predictedScoreB < 0) {
-      return NextResponse.json(
-        { error: "Tỉ số không được âm" },
-        { status: 400 }
-      );
-    }
+    const scoreError = validateNonNegativeScores(predictedScoreA, predictedScoreB);
+    if (scoreError) return scoreError;
 
     const prediction = await prisma.prediction.findUnique({
       where: { id },
@@ -44,21 +44,11 @@ export async function PUT(
       return NextResponse.json({ error: "Không có quyền" }, { status: 403 });
     }
 
-    // Kiểm tra đã qua giờ kick-off chưa
-    if (new Date() >= prediction.match.kickoffTime) {
-      return NextResponse.json(
-        { error: "Trận đã bắt đầu, không thể sửa dự đoán" },
-        { status: 403 }
-      );
-    }
+    const timingError = validatePredictionTiming(prediction.match.kickoffTime);
+    if (timingError) return timingError;
 
-    // Kiểm tra allowDraw
-    if (!prediction.match.allowDraw && predictedScoreA === predictedScoreB) {
-      return NextResponse.json(
-        { error: "Trận này không cho phép kết quả hòa" },
-        { status: 400 }
-      );
-    }
+    const drawError = validateAllowDraw(prediction.match.allowDraw, predictedScoreA, predictedScoreB);
+    if (drawError) return drawError;
 
     const updated = await prisma.prediction.update({
       where: { id },

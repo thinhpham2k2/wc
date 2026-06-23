@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
+import { handleAuthError, findMatchOrFail } from "@/lib/api-utils";
 
 // PUT: Cập nhật trận đấu
 export async function PUT(
@@ -13,10 +14,9 @@ export async function PUT(
     const { id } = await params;
     const data = await request.json();
 
-    const match = await prisma.match.findUnique({ where: { id } });
-    if (!match) {
-      return NextResponse.json({ error: "Không tìm thấy trận" }, { status: 404 });
-    }
+    const result = await findMatchOrFail(id);
+    if (result.error) return result.error;
+    const { match } = result;
 
     const updated = await prisma.match.update({
       where: { id },
@@ -30,13 +30,7 @@ export async function PUT(
 
     return NextResponse.json({ match: updated });
   } catch (error) {
-    if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Chưa đăng nhập" }, { status: 401 });
-    }
-    if (error instanceof Error && error.message === "Forbidden") {
-      return NextResponse.json({ error: "Không có quyền" }, { status: 403 });
-    }
-    return NextResponse.json({ error: "Lỗi server" }, { status: 500 });
+    return handleAuthError(error);
   }
 }
 
@@ -49,10 +43,8 @@ export async function DELETE(
     await requireAdmin();
     const { id } = await params;
 
-    const match = await prisma.match.findUnique({ where: { id } });
-    if (!match) {
-      return NextResponse.json({ error: "Không tìm thấy trận" }, { status: 404 });
-    }
+    const result = await findMatchOrFail(id);
+    if (result.error) return result.error;
 
     // Xóa predictions trước rồi xóa match
     await prisma.prediction.deleteMany({ where: { matchId: id } });
@@ -60,12 +52,6 @@ export async function DELETE(
 
     return NextResponse.json({ message: "Đã xóa trận" });
   } catch (error) {
-    if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Chưa đăng nhập" }, { status: 401 });
-    }
-    if (error instanceof Error && error.message === "Forbidden") {
-      return NextResponse.json({ error: "Không có quyền" }, { status: 403 });
-    }
-    return NextResponse.json({ error: "Lỗi server" }, { status: 500 });
+    return handleAuthError(error);
   }
 }

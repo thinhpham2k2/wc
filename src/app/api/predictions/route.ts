@@ -1,15 +1,20 @@
 export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getUser } from "@/lib/auth";
+import {
+  requireUser,
+  findMatchOrFail,
+  validateNonNegativeScores,
+  validatePredictionTiming,
+  validateAllowDraw,
+} from "@/lib/api-utils";
 
 // GET: Lấy danh sách predictions của user hiện tại
 export async function GET() {
   try {
-    const user = await getUser();
-    if (!user) {
-      return NextResponse.json({ error: "Chưa đăng nhập" }, { status: 401 });
-    }
+    const result = await requireUser();
+    if (result.error) return result.error;
+    const { user } = result;
 
     const predictions = await prisma.prediction.findMany({
       where: { userId: user.id },
@@ -41,10 +46,9 @@ export async function GET() {
 // POST: Tạo dự đoán
 export async function POST(request: Request) {
   try {
-    const user = await getUser();
-    if (!user) {
-      return NextResponse.json({ error: "Chưa đăng nhập" }, { status: 401 });
-    }
+    const result = await requireUser();
+    if (result.error) return result.error;
+    const { user } = result;
 
     const { matchId, predictedScoreA, predictedScoreB } = await request.json();
 
@@ -55,33 +59,18 @@ export async function POST(request: Request) {
       );
     }
 
-    if (predictedScoreA < 0 || predictedScoreB < 0) {
-      return NextResponse.json(
-        { error: "Tỉ số không được âm" },
-        { status: 400 }
-      );
-    }
+    const scoreError = validateNonNegativeScores(predictedScoreA, predictedScoreB);
+    if (scoreError) return scoreError;
 
-    const match = await prisma.match.findUnique({ where: { id: matchId } });
-    if (!match) {
-      return NextResponse.json({ error: "Không tìm thấy trận" }, { status: 404 });
-    }
+    const matchResult = await findMatchOrFail(matchId);
+    if (matchResult.error) return matchResult.error;
+    const { match } = matchResult;
 
-    // Kiểm tra đã qua giờ kick-off chưa
-    if (new Date() >= match.kickoffTime) {
-      return NextResponse.json(
-        { error: "Trận đã bắt đầu, không thể dự đoán" },
-        { status: 403 }
-      );
-    }
+    const timingError = validatePredictionTiming(match.kickoffTime);
+    if (timingError) return timingError;
 
-    // Kiểm tra allowDraw
-    if (!match.allowDraw && predictedScoreA === predictedScoreB) {
-      return NextResponse.json(
-        { error: "Trận này không cho phép kết quả hòa" },
-        { status: 400 }
-      );
-    }
+    const drawError = validateAllowDraw(match.allowDraw, predictedScoreA, predictedScoreB);
+    if (drawError) return drawError;
 
     // Kiểm tra đã dự đoán chưa
     const existing = await prisma.prediction.findUnique({

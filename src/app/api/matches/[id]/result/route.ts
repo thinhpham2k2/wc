@@ -2,7 +2,12 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
-import { calculatePoints } from "@/lib/scoring";
+import {
+  handleAuthError,
+  findMatchOrFail,
+  validateNonNegativeScores,
+  scorePredictionsForMatch,
+} from "@/lib/api-utils";
 
 // PUT: Cập nhật kết quả trận đấu + tính điểm ngay lập tức
 export async function PUT(
@@ -21,12 +26,8 @@ export async function PUT(
       );
     }
 
-    if (scoreA < 0 || scoreB < 0) {
-      return NextResponse.json(
-        { error: "Tỉ số không được âm" },
-        { status: 400 }
-      );
-    }
+    const scoreError = validateNonNegativeScores(scoreA, scoreB);
+    if (scoreError) return scoreError;
 
     if ((penaltyA !== undefined && penaltyA < 0) || (penaltyB !== undefined && penaltyB < 0)) {
       return NextResponse.json(
@@ -35,10 +36,8 @@ export async function PUT(
       );
     }
 
-    const match = await prisma.match.findUnique({ where: { id } });
-    if (!match) {
-      return NextResponse.json({ error: "Không tìm thấy trận" }, { status: 404 });
-    }
+    const result = await findMatchOrFail(id);
+    if (result.error) return result.error;
 
     // Cập nhật kết quả
     await prisma.match.update({
@@ -53,23 +52,7 @@ export async function PUT(
     });
 
     // Tính điểm cho tất cả predictions của trận này
-    const predictions = await prisma.prediction.findMany({
-      where: { matchId: id },
-    });
-
-    for (const prediction of predictions) {
-      const points = calculatePoints(
-        prediction.predictedScoreA,
-        prediction.predictedScoreB,
-        scoreA,
-        scoreB
-      );
-
-      await prisma.prediction.update({
-        where: { id: prediction.id },
-        data: { points },
-      });
-    }
+    const predictionsScored = await scorePredictionsForMatch(id, scoreA, scoreB);
 
     return NextResponse.json({
       message: "Đã cập nhật kết quả và tính điểm",
@@ -78,15 +61,9 @@ export async function PUT(
       scoreB,
       penaltyA: penaltyA ?? null,
       penaltyB: penaltyB ?? null,
-      predictionsScored: predictions.length,
+      predictionsScored,
     });
   } catch (error) {
-    if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Chưa đăng nhập" }, { status: 401 });
-    }
-    if (error instanceof Error && error.message === "Forbidden") {
-      return NextResponse.json({ error: "Không có quyền" }, { status: 403 });
-    }
-    return NextResponse.json({ error: "Lỗi server" }, { status: 500 });
+    return handleAuthError(error);
   }
 }

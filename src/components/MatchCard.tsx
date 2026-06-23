@@ -1,6 +1,7 @@
 "use client";
 
 import { Countdown } from "./Countdown";
+import { PointsBadge } from "./PointsBadge";
 import Image from "next/image";
 
 interface MatchCardProps {
@@ -86,18 +87,7 @@ export const MatchCard = ({ match, prediction, onPredict, showPrediction = true 
                 Dự đoán: {prediction.predictedScoreA} - {prediction.predictedScoreB}
               </span>
               {prediction.points !== null && (
-                <span className={`text-xs font-medium px-2 py-0.5 rounded ${
-                  prediction.points === 3
-                    ? "bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300"
-                    : prediction.points === 1
-                    ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300"
-                    : "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300"
-                }`}>
-                  {prediction.points === 3 && "⭐ "}
-                  {prediction.points === 1 && "✅ "}
-                  {prediction.points === 0 && "❌ "}
-                  +{prediction.points}
-                </span>
+                <PointsBadge points={prediction.points} size="sm" />
               )}
             </div>
           ) : !isLocked ? (
