@@ -10,9 +10,23 @@ export async function POST(request: Request) {
 
     const { username } = await request.json();
 
-    if (!username) {
+    if (!username || typeof username !== "string") {
       return NextResponse.json(
         { error: "Username là bắt buộc" },
+        { status: 400 }
+      );
+    }
+
+    if (username.length < 2 || username.length > 30) {
+      return NextResponse.json(
+        { error: "Username phải từ 2 đến 30 ký tự" },
+        { status: 400 }
+      );
+    }
+
+    if (!/^[a-zA-Z0-9_]+$/.test(username)) {
+      return NextResponse.json(
+        { error: "Username chỉ được chứa chữ cái, số và dấu gạch dưới" },
         { status: 400 }
       );
     }

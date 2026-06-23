@@ -21,9 +21,23 @@ export async function PUT(
       );
     }
 
+    if (!Number.isInteger(scoreA) || !Number.isInteger(scoreB)) {
+      return NextResponse.json(
+        { error: "Tỉ số phải là số nguyên" },
+        { status: 400 }
+      );
+    }
+
     if (scoreA < 0 || scoreB < 0) {
       return NextResponse.json(
         { error: "Tỉ số không được âm" },
+        { status: 400 }
+      );
+    }
+
+    if ((penaltyA !== undefined && !Number.isInteger(penaltyA)) || (penaltyB !== undefined && !Number.isInteger(penaltyB))) {
+      return NextResponse.json(
+        { error: "Tỉ số penalty phải là số nguyên" },
         { status: 400 }
       );
     }

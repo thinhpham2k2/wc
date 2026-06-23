@@ -8,7 +8,7 @@ export async function POST(request: Request) {
   try {
     const { username, password } = await request.json();
 
-    if (!username || !password) {
+    if (!username || !password || typeof username !== "string" || typeof password !== "string") {
       return NextResponse.json(
         { error: "Username và password là bắt buộc" },
         { status: 400 }

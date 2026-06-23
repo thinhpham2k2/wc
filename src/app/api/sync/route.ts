@@ -13,13 +13,21 @@ export async function GET(request: Request) {
     const authHeader = request.headers.get("authorization");
     const cronSecret = process.env.CRON_SECRET;
 
-    if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
-      // Không có cron secret hợp lệ → kiểm tra admin session
+    let isAuthorized = false;
+
+    if (cronSecret && authHeader === `Bearer ${cronSecret}`) {
+      isAuthorized = true;
+    } else {
       try {
         await requireAdmin();
+        isAuthorized = true;
       } catch {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        // not an admin session
       }
+    }
+
+    if (!isAuthorized) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     // Lấy trận đã kết thúc từ API
@@ -88,7 +96,7 @@ export async function GET(request: Request) {
   } catch (error) {
     console.error("[Sync Error]", error);
     return NextResponse.json(
-      { error: "Sync thất bại", detail: String(error) },
+      { error: "Sync thất bại" },
       { status: 500 }
     );
   }

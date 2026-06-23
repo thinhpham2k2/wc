@@ -8,16 +8,16 @@ export async function POST(request: Request) {
   try {
     const { token, password } = await request.json();
 
-    if (!token || !password) {
+    if (!token || !password || typeof token !== "string" || typeof password !== "string") {
       return NextResponse.json(
         { error: "Token và password là bắt buộc" },
         { status: 400 }
       );
     }
 
-    if (password.length < 4) {
+    if (password.length < 6) {
       return NextResponse.json(
-        { error: "Password phải có ít nhất 4 ký tự" },
+        { error: "Password phải có ít nhất 6 ký tự" },
         { status: 400 }
       );
     }

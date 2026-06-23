@@ -16,8 +16,8 @@ export default function InvitePage() {
     e.preventDefault();
     setError("");
 
-    if (password.length < 4) {
-      setError("Password phải có ít nhất 4 ký tự");
+    if (password.length < 6) {
+      setError("Password phải có ít nhất 6 ký tự");
       return;
     }
 
@@ -67,7 +67,7 @@ export default function InvitePage() {
                 className="w-full border rounded px-3 py-2 mt-1 dark:bg-gray-700 dark:border-gray-600"
                 required
                 autoFocus
-                minLength={4}
+                minLength={6}
               />
             </div>
             <div>
@@ -78,7 +78,7 @@ export default function InvitePage() {
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 className="w-full border rounded px-3 py-2 mt-1 dark:bg-gray-700 dark:border-gray-600"
                 required
-                minLength={4}
+                minLength={6}
               />
             </div>
           </div>
