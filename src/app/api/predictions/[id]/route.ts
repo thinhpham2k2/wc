@@ -24,6 +24,13 @@ export async function PUT(
       );
     }
 
+    if (!Number.isInteger(predictedScoreA) || !Number.isInteger(predictedScoreB)) {
+      return NextResponse.json(
+        { error: "Tỉ số phải là số nguyên" },
+        { status: 400 }
+      );
+    }
+
     if (predictedScoreA < 0 || predictedScoreB < 0) {
       return NextResponse.json(
         { error: "Tỉ số không được âm" },

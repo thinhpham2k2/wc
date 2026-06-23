@@ -1,10 +1,16 @@
 export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { fetchLiveMatches } from "@/lib/football-api";
+import { getUser } from "@/lib/auth";
 
 // GET: Lấy trận đang diễn ra với tỉ số và phút hiện tại
 export async function GET() {
   try {
+    const user = await getUser();
+    if (!user) {
+      return NextResponse.json({ error: "Chưa đăng nhập" }, { status: 401 });
+    }
+
     const liveMatches = await fetchLiveMatches();
 
     const matches = liveMatches.map((m) => ({
@@ -24,6 +30,6 @@ export async function GET() {
     return NextResponse.json({ matches });
   } catch (error) {
     console.error("[Live Matches Error]", error);
-    return NextResponse.json({ matches: [], error: String(error) }, { status: 500 });
+    return NextResponse.json({ matches: [], error: "Lỗi server" }, { status: 500 });
   }
 }

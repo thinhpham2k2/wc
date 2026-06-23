@@ -21,10 +21,10 @@ export async function GET() {
       },
     });
 
-    // Không trả về passwordHash thật, chỉ trả boolean
     const sanitized = users.map((u) => ({
       ...u,
       passwordHash: u.passwordHash ? "[set]" : null,
+      inviteToken: u.inviteToken ? "[pending]" : null,
     }));
 
     return NextResponse.json({ users: sanitized });
