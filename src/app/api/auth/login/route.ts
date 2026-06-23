@@ -43,7 +43,8 @@ export async function POST(request: Request) {
     return NextResponse.json({
       user: { id: user.id, username: user.username, isAdmin: user.isAdmin },
     });
-  } catch {
+  } catch (error) {
+    console.error("[Auth Login]", error);
     return NextResponse.json({ error: "Lỗi server" }, { status: 500 });
   }
 }

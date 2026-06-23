@@ -32,10 +32,15 @@ export default function MatchesPage() {
   const fetchMatches = async () => {
     try {
       const res = await fetch("/api/matches");
-      if (res.ok) {
-        const data = await res.json();
-        setMatches(data.matches);
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        console.error("[fetchMatches]", data.error || res.statusText);
+        return;
       }
+      const data = await res.json();
+      setMatches(data.matches);
+    } catch (error) {
+      console.error("[fetchMatches]", error);
     } finally {
       setLoading(false);
     }

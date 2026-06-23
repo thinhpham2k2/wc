@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { calculatePoints } from "@/lib/scoring";
+import { handleApiError } from "@/lib/api-error";
 
 // PUT: Cập nhật kết quả trận đấu + tính điểm ngay lập tức
 export async function PUT(
@@ -81,12 +82,6 @@ export async function PUT(
       predictionsScored: predictions.length,
     });
   } catch (error) {
-    if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Chưa đăng nhập" }, { status: 401 });
-    }
-    if (error instanceof Error && error.message === "Forbidden") {
-      return NextResponse.json({ error: "Không có quyền" }, { status: 403 });
-    }
-    return NextResponse.json({ error: "Lỗi server" }, { status: 500 });
+    return handleApiError(error, "Match Result PUT");
   }
 }

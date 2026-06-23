@@ -45,7 +45,10 @@ export default function HomePage() {
   useEffect(() => {
     if (user) {
       fetch("/api/matches")
-        .then((res) => res.json())
+        .then((res) => {
+          if (!res.ok) throw new Error(res.statusText);
+          return res.json();
+        })
         .then((data) => {
           const now = new Date();
           const matches = data.matches || [];
@@ -60,16 +63,24 @@ export default function HomePage() {
               .reverse()
               .slice(0, 4)
           );
-        });
+        })
+        .catch((error) => console.error("[Home fetchMatches]", error));
 
-      // Fetch live matches từ football-data.org
       fetch("/api/matches/live")
-        .then((res) => res.json())
-        .then((data) => setLive(data.matches || []));
+        .then((res) => {
+          if (!res.ok) throw new Error(res.statusText);
+          return res.json();
+        })
+        .then((data) => setLive(data.matches || []))
+        .catch((error) => console.error("[Home fetchLive]", error));
 
       fetch("/api/leaderboard")
-        .then((res) => res.json())
-        .then((data) => setLeaderboard(data.leaderboard || []));
+        .then((res) => {
+          if (!res.ok) throw new Error(res.statusText);
+          return res.json();
+        })
+        .then((data) => setLeaderboard(data.leaderboard || []))
+        .catch((error) => console.error("[Home fetchLeaderboard]", error));
     }
   }, [user]);
 

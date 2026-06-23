@@ -3,11 +3,16 @@ import { NextResponse } from "next/server";
 import { getUser } from "@/lib/auth";
 
 export async function GET() {
-  const user = await getUser();
+  try {
+    const user = await getUser();
 
-  if (!user) {
-    return NextResponse.json({ user: null }, { status: 401 });
+    if (!user) {
+      return NextResponse.json({ user: null }, { status: 401 });
+    }
+
+    return NextResponse.json({ user });
+  } catch (error) {
+    console.error("[Auth Me]", error);
+    return NextResponse.json({ error: "Lỗi server" }, { status: 500 });
   }
-
-  return NextResponse.json({ user });
 }

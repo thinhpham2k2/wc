@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
+import { handleApiError } from "@/lib/api-error";
 
 // PUT: Cập nhật trận đấu
 export async function PUT(
@@ -30,13 +31,7 @@ export async function PUT(
 
     return NextResponse.json({ match: updated });
   } catch (error) {
-    if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Chưa đăng nhập" }, { status: 401 });
-    }
-    if (error instanceof Error && error.message === "Forbidden") {
-      return NextResponse.json({ error: "Không có quyền" }, { status: 403 });
-    }
-    return NextResponse.json({ error: "Lỗi server" }, { status: 500 });
+    return handleApiError(error, "Match PUT");
   }
 }
 
@@ -60,12 +55,6 @@ export async function DELETE(
 
     return NextResponse.json({ message: "Đã xóa trận" });
   } catch (error) {
-    if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Chưa đăng nhập" }, { status: 401 });
-    }
-    if (error instanceof Error && error.message === "Forbidden") {
-      return NextResponse.json({ error: "Không có quyền" }, { status: 403 });
-    }
-    return NextResponse.json({ error: "Lỗi server" }, { status: 500 });
+    return handleApiError(error, "Match DELETE");
   }
 }

@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
+import { handleApiError } from "@/lib/api-error";
 
 // GET: Danh sách tất cả users (Admin)
 export async function GET() {
@@ -29,12 +30,6 @@ export async function GET() {
 
     return NextResponse.json({ users: sanitized });
   } catch (error) {
-    if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Chưa đăng nhập" }, { status: 401 });
-    }
-    if (error instanceof Error && error.message === "Forbidden") {
-      return NextResponse.json({ error: "Không có quyền" }, { status: 403 });
-    }
-    return NextResponse.json({ error: "Lỗi server" }, { status: 500 });
+    return handleApiError(error, "Admin Users GET");
   }
 }

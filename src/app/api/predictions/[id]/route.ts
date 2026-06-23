@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getUser } from "@/lib/auth";
+import { handleApiError } from "@/lib/api-error";
 
 // PUT: Sửa dự đoán
 export async function PUT(
@@ -66,7 +67,7 @@ export async function PUT(
     });
 
     return NextResponse.json({ prediction: updated });
-  } catch {
-    return NextResponse.json({ error: "Lỗi server" }, { status: 500 });
+  } catch (error) {
+    return handleApiError(error, "Prediction PUT");
   }
 }

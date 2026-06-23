@@ -24,12 +24,20 @@ export default function AdminUsersPage() {
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
 
   const fetchUsers = async () => {
-    const res = await fetch("/api/admin/users");
-    if (res.ok) {
+    try {
+      const res = await fetch("/api/admin/users");
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        console.error("[Admin fetchUsers]", data.error || res.statusText);
+        return;
+      }
       const data = await res.json();
       setUsers(data.users);
+    } catch (error) {
+      console.error("[Admin fetchUsers]", error);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   useEffect(() => {

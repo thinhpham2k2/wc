@@ -13,8 +13,12 @@ export default function LeaderboardPage() {
   useEffect(() => {
     if (!authLoading && user) {
       fetch("/api/leaderboard")
-        .then((res) => res.json())
+        .then((res) => {
+          if (!res.ok) throw new Error(res.statusText);
+          return res.json();
+        })
         .then((data) => setEntries(data.leaderboard))
+        .catch((error) => console.error("[Leaderboard fetch]", error))
         .finally(() => setLoading(false));
     }
   }, [authLoading, user]);
